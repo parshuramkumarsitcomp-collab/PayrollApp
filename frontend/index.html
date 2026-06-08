@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Payroll Module</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      padding: 30px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 6px;
+      color: #1a1a2e;
+    }
+
+    p.subtitle {
+      color: #666;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      color: #444;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    label { display: block; font-size: 13px; margin-bottom: 4px; color: #555; }
+
+    select, input {
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      width: 140px;
+    }
+
+    button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #6b7280;
+    }
+    .btn-secondary:hover { background: #4b5563; }
+
+    #message {
+      margin-top: 10px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .success { color: green; }
+    .error   { color: red; }
+    .info    { color: #555; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead tr { background: #f0f4ff; }
+
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th { font-weight: 600; color: #444; }
+
+    tr:hover td { background: #f9fafb; }
+
+    .no-data { color: #888; font-size: 13px; padding: 8px 0; }
+
+    #slip-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+    }
+
+    #slip-modal.open { display: flex; }
+
+    .slip-box {
+      background: white;
+      border-radius: 8px;
+      padding: 28px 32px;
+      width: 380px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+
+    .slip-box h3 { font-size: 18px; margin-bottom: 4px; }
+    .slip-box .slip-sub { color: #888; font-size: 13px; margin-bottom: 16px; }
+
+    .slip-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .slip-row.total {
+      font-weight: bold;
+      font-size: 15px;
+      border-top: 2px solid #333;
+      border-bottom: none;
+      margin-top: 8px;
+      padding-top: 10px;
+    }
+
+    .slip-actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #slip-modal, #slip-modal * { visibility: visible; }
+      #slip-modal { position: absolute; top: 0; left: 0; }
+      .slip-actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Payroll Run Module</h1>
+  <p class="subtitle">Select a month and year to run payroll or view existing results.</p>
+
+  <!-- Run Payroll -->
+  <div class="card">
+    <h2>Run Payroll</h2>
+    <div class="row">
+      <div>
+        <label>Month</label>
+        <select id="month">
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6" selected>June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
+      <div>
+        <label>Year</label>
+        <input type="number" id="year" value="2025" min="2000" max="2100" />
+      </div>
+      <div>
+        <button id="btnRun" onclick="runPayroll()">Run Payroll</button>
+      </div>
+      <div>
+        <button class="btn-secondary" onclick="viewPayroll()">View Results</button>
+      </div>
+    </div>
+    <div id="message"></div>
+  </div>
+
+  <!-- Results Table -->
+  <div class="card" id="resultsCard" style="display:none">
+    <h2 id="resultsTitle">Payroll Results</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Employee</th>
+          <th>Basic Salary</th>
+          <th>Working Days</th>
+          <th>Days Present</th>
+          <th>Gross Pay</th>
+          <th>PF</th>
+          <th>Prof. Tax</th>
+          <th>Net Pay</th>
+          <th>Payslip</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Payslip Modal -->
+  <div id="slip-modal">
+    <div class="slip-box">
+      <h3 id="slipName"></h3>
+      <div class="slip-sub" id="slipPeriod"></div>
+      <div class="slip-row"><span>Basic Salary</span><span id="slipBasic"></span></div>
+      <div class="slip-row"><span>Working Days</span><span id="slipWorkDays"></span></div>
+      <div class="slip-row"><span>Days Present</span><span id="slipPresent"></span></div>
+      <div class="slip-row"><span>Gross Pay</span><span id="slipGross"></span></div>
+      <div class="slip-row"><span>PF Deduction (12%)</span><span id="slipPF"></span></div>
+      <div class="slip-row"><span>Professional Tax</span><span id="slipProfTax"></span></div>
+      <div class="slip-row total"><span>Net Pay</span><span id="slipNet"></span></div>
+      <div class="slip-actions">
+        <button onclick="window.print()">Print</button>
+        <button class="btn-secondary" onclick="closeSlip()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+
+    function getMonthYear() {
+      return {
+        month: parseInt(document.getElementById('month').value),
+        year:  parseInt(document.getElementById('year').value)
+      };
+    }
+
+    function setMessage(text, type) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className = type;
+    }
+
+    function formatMoney(val) {
+      return '₹' + parseFloat(val).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    }
+
+    function monthName(m) {
+      return ['', 'January','February','March','April','May','June',
+              'July','August','September','October','November','December'][m];
+    }
+
+    async function runPayroll() {
+      const { month, year } = getMonthYear();
+      const btn = document.getElementById('btnRun');
+      btn.disabled = true;
+      setMessage('Running payroll...', 'info');
+
+      try {
+        const res = await fetch(`${API}/payroll/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ month, year })
+        });
+
+        if (res.status === 409) {
+          setMessage('Payroll already exists for this month. Use "View Results" to see it.', 'error');
+          return;
+        }
+
+        if (!res.ok) {
+          const err = await res.text();
+          setMessage('Error: ' + err, 'error');
+          return;
+        }
+
+        const data = await res.json();
+        setMessage(`Payroll run successful! ${data.details.length} employees processed.`, 'success');
+        showTable(data, month, year);
+
+      } catch (e) {
+        setMessage('Could not connect to API. Is the server running?', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function viewPayroll() {
+      const { month, year } = getMonthYear();
+      setMessage('Loading...', 'info');
+
+      try {
+        const res = await fetch(`${API}/payroll/${month}/${year}`);
+
+        if (res.status === 404) {
+          setMessage('No payroll found for this month. Run it first.', 'error');
+          document.getElementById('resultsCard').style.display = 'none';
+          return;
+        }
+
+        const data = await res.json();
+        setMessage('', '');
+        showTable(data, month, year);
+
+      } catch (e) {
+        setMessage('Could not connect to API. Is the server running?', 'error');
+      }
+    }
+
+    function showTable(data, month, year) {
+      document.getElementById('resultsTitle').textContent =
+        `Results — ${monthName(month)} ${year}`;
+      document.getElementById('resultsCard').style.display = 'block';
+
+      const tbody = document.getElementById('resultsBody');
+      tbody.innerHTML = '';
+
+      if (!data.details || data.details.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="no-data">No attendance data found for this month.</td></tr>';
+        return;
+      }
+
+      data.details.forEach((emp, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${emp.name}</td>
+          <td>${formatMoney(emp.basicSalary)}</td>
+          <td>${emp.workingDays}</td>
+          <td>${emp.daysPresent}</td>
+          <td>${formatMoney(emp.grossPay)}</td>
+          <td>${formatMoney(emp.pfDeduction)}</td>
+          <td>${formatMoney(emp.professionalTax)}</td>
+          <td><strong>${formatMoney(emp.netPay)}</strong></td>
+          <td><button class="btn-secondary" onclick="openSlip(${data.runId}, ${emp.employeeId}, ${month}, ${year})">View</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function openSlip(runId, employeeId, month, year) {
+      try {
+        const res = await fetch(`${API}/payroll/${runId}/slip/${employeeId}`);
+        if (!res.ok) { alert('Could not load payslip.'); return; }
+
+        const s = await res.json();
+        document.getElementById('slipName').textContent    = s.name;
+        document.getElementById('slipPeriod').textContent  = `Payslip — ${monthName(month)} ${year}`;
+        document.getElementById('slipBasic').textContent   = formatMoney(s.basicSalary);
+        document.getElementById('slipWorkDays').textContent = s.workingDays;
+        document.getElementById('slipPresent').textContent  = s.daysPresent;
+        document.getElementById('slipGross').textContent   = formatMoney(s.grossPay);
+        document.getElementById('slipPF').textContent      = formatMoney(s.pfDeduction);
+        document.getElementById('slipProfTax').textContent = formatMoney(s.professionalTax);
+        document.getElementById('slipNet').textContent     = formatMoney(s.netPay);
+
+        document.getElementById('slip-modal').classList.add('open');
+      } catch (e) {
+        alert('Error loading payslip.');
+      }
+    }
+
+    function closeSlip() {
+      document.getElementById('slip-modal').classList.remove('open');
+    }
+  </script>
+
+</body>
+</html>
